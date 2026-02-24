@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import BootScreen from "@/components/BootScreen";
-import Terminal from "@/components/Terminal";
+import dynamic from "next/dynamic";
+
+const BootScreen = dynamic(() => import("@/components/BootScreen"), {
+  ssr: false,
+});
+
+const Terminal = dynamic(() => import("@/components/Terminal"), {
+  ssr: false,
+});
 
 export default function Home() {
   const [isBooted, setIsBooted] = useState(false);
