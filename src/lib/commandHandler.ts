@@ -1,4 +1,4 @@
-import { projects, skills, experiences } from "@/data/portfolio";
+import { projects, skills, experiences, achievements, positions } from "@/data/portfolio";
 
 export type CommandResponse = {
   output: string;
@@ -9,25 +9,30 @@ export type CommandResponse = {
 
 const HELP_MESSAGE = `
 Available commands:
-  ls        - List directory contents
-  cd <dir>  - Change directory
-  help      - Display this message
-  about     - About Sharan Shetty
-  typing    - Start typing speed test
-  resume    - Preview and download resume
-  clear     - Clear the terminal
-  whoami    - Display current user context
-  sudo hire - [SECURE] Grant team access
-  exit      - Terminate session
+  ls           - List directory contents
+  cd <dir>     - Change directory
+  help         - Display this message
+  about        - About Sharan Shetty
+  achievements - View awards and certifications
+  positions    - Leadership and responsibility
+  typing       - Start typing speed test
+  resume       - Preview and download resume
+  ai <query>   - Ask AI assistant about Sharan
+  clear        - Clear the terminal
 `;
 
 const ABOUT_MESSAGE = `
-System Info:
+Sharan Shetty
 -------------
-User:       Sharan Shetty
-Role:       Software Engineer | ML Researcher
-Location:   Bangalore, India
-Interests:  Distributed Systems, Large Language Models, Fintech Engineering
+Role:       Software Developer
+Education:  Dwarkadas J. Sanghvi College of Engineering (B.Tech CS, 2026)
+CGPA:       8.85
+Location:   Mumbai, India
+Contact:    sharan.shetty2309@gmail.com
+Socials:    GitHub:   https://github.com/Sharans23 
+            LinkedIn: https://www.linkedin.com/in/sharan-shetty-071a4a242/
+
+Interests:  Distributed Systems, Large Language Models, AI, Fintech Engineering, Web Development
 `;
 
 export const handleCommand = (input: string, currentPath: string): CommandResponse => {
@@ -43,7 +48,7 @@ export const handleCommand = (input: string, currentPath: string): CommandRespon
     case "ls":
       // Root
       if (parts.length === 0) {
-        return { output: "projects/  skills/  experiences/  about.txt", type: "list" };
+        return { output: "projects/  skills/  experiences/  about.txt  achievements.txt  positions.txt", type: "list" };
       }
       // ~/projects
       if (parts[0] === "projects" && parts.length === 1) {
@@ -90,7 +95,7 @@ export const handleCommand = (input: string, currentPath: string): CommandRespon
         const project = projects.find(p => p.id === target);
         if (project) {
           const separator = "-".repeat(project.name.length);
-          return { output: `\x1b[34m${project.name}\x1b[0m\n${separator}\n${project.description}\n\nTech: ${project.tech.join(", ")}\n\n${project.details}`, type: "success" };
+          return { output: `\x1b[34m${project.name}\x1b[0m\n${separator}\n${project.description}\n\nTech: ${project.tech.join(", ")}\n\n${project.details}${project.github ? `\n\nGitHub: ${project.github}` : ""}`, type: "success" };
         }
       }
 
@@ -115,13 +120,21 @@ export const handleCommand = (input: string, currentPath: string): CommandRespon
     case "cat":
       const file = args[0];
       if (!file) return { output: "cat: missing file operand", type: "error" };
-      if (parts.length === 0 && file === "about.txt") {
-        return { output: ABOUT_MESSAGE, type: "text" };
+      if (parts.length === 0) {
+        if (file === "about.txt") return { output: ABOUT_MESSAGE, type: "text" };
+        if (file === "achievements.txt") return { output: achievements.join("\n- "), type: "success" };
+        if (file === "positions.txt") return { output: positions.map(p => `${p.role} at ${p.org}\n  ${p.details}`).join("\n\n"), type: "success" };
       }
       return { output: `cat: ${file}: No such file`, type: "error" };
 
     case "about":
       return { output: ABOUT_MESSAGE, type: "text" };
+
+    case "achievements":
+      return { output: achievements.map(a => `\x1b[32m*\x1b[0m ${a}`).join("\n"), type: "success" };
+
+    case "positions":
+      return { output: positions.map(p => `\x1b[34m${p.role}\x1b[0m @ \x1b[33m${p.org}\x1b[0m\n${p.details}`).join("\n\n"), type: "success" };
 
     case "whoami":
       return { output: "guest@sharan-portfolio", type: "text" };
@@ -130,6 +143,9 @@ export const handleCommand = (input: string, currentPath: string): CommandRespon
       if (args[0] === "hire") {
         return { output: "Permission granted. Welcome to the team.", type: "success", data: "hired" };
       }
+      if (args[0] === "admin") {
+        return { output: "ACCESS RESTRICTED. INITIALIZING ADMIN OVERRIDE...", type: "info", data: "admin_auth" };
+      }
       return { output: "sudo: permission denied", type: "error" };
 
     case "resume":
@@ -137,6 +153,9 @@ export const handleCommand = (input: string, currentPath: string): CommandRespon
 
     case "typing":
       return { output: "Initializing typing test...", type: "success", data: "typing" };
+
+    case "ai":
+      return { output: "Searching knowledge base...", type: "info", data: { ai: true, query: args.join(" ") } };
 
     case "clear":
       return { output: "", type: "text" };
@@ -149,7 +168,7 @@ export const handleCommand = (input: string, currentPath: string): CommandRespon
         const project = projects.find(p => p.id === cmd.toLowerCase());
         if (project) {
           const separator = "-".repeat(project.name.length);
-          return { output: `\x1b[34m${project.name}\x1b[0m\n${separator}\n${project.description}\n\nTech: ${project.tech.join(", ")}\n\n${project.details}`, type: "success" };
+          return { output: `\x1b[34m${project.name}\x1b[0m\n${separator}\n${project.description}\n\nTech: ${project.tech.join(", ")}\n\n${project.details}${project.github ? `\n\nGitHub: ${project.github}` : ""}`, type: "success" };
         }
       }
 

@@ -10,36 +10,36 @@ export interface Project {
 
 export const projects: Project[] = [
   {
-    id: "warehouse_management",
-    name: "Warehouse Management System",
-    description: "An AI-powered inventory tracking system with real-time stock monitoring.",
-    tech: ["Next.js", "Express", "PostgreSQL", "OpenAI"],
-    github: "https://github.com/sharan/warehouse-ai",
-    details: "This project uses a custom LLM-based agent to predict stock-outs. Built with a distributed architecture using RabbitMQ for event-driven updates."
+    id: "stockflow",
+    name: "StockFlow",
+    description: "Full-stack WMS with OAuth, real-time tracking, and predictive demand forecasting.",
+    tech: ["React.js", "MongoDB", "Tailwind CSS", "ShadCN", "Node.js", "OAuth", "Gemini(ARIMA)"],
+    github: "https://github.com/Sharans23",
+    details: "Built a full-stack WMS with OAuth authentication, real-time delivery tracking via Google Maps API, and automated order logging using Google Sheets API. Integrated QR code-based inventory tracking and Gemini API for predictive demand forecasting."
   },
   {
-    id: "student_ai_portal",
-    name: "Student AI Learning Portal",
-    description: "Personalized learning platform that adapts to student performance.",
-    tech: ["React", "Python", "FastAPI", "TensorFlow"],
-    github: "https://github.com/sharan/student-portal",
-    details: "The core engine uses a Knowledge Tracing model implemented in PyTorch to track student mastery levels across different topics."
+    id: "educare",
+    name: "EduCare",
+    description: "AI-powered student-teacher platform with automated evaluation and roadmap generation.",
+    tech: ["React", "Material-UI", "NodeJS", "Gemini", "Tesseract"],
+    github: "https://github.com/Sharans23",
+    details: "A student-teacher platform featuring AI-driven question paper generation, Gemini-AI based answer evaluator, and material recommendations using web crawling. Reduces manual intervention in academic evaluation."
   },
   {
-    id: "fdi_prediction",
-    name: "FDI Prediction Model",
-    description: "Macroeconomic analysis tool for predicting Foreign Direct Investment trends.",
-    tech: ["Python", "Scikit-learn", "Pandas", "Matplotlib"],
-    github: "https://github.com/sharan/fdi-ml",
-    details: "The model achieved a 92% R-squared score using a Gradient Boosting Regressor trained on 20 years of World Bank data."
+    id: "code_colab",
+    name: "Code Colab",
+    description: "Real-time collaborative web-based IDE with integrated AI Copilot.",
+    tech: ["React.js", "Tailwind", "Node.js", "Socket.io", "Express.js"],
+    github: "https://github.com/Sharans23",
+    details: "Web-based IDE supporting multi-user code editing across multiple files. Features real-time group chatting, collaborative drawing, and an AI-powered Copilot for code generation."
   }
 ];
 
 export const skills = {
-  Languages: ["TypeScript", "JavaScript", "Python", "Java", "C++", "SQL"],
-  Backend: ["Node.js", "Express", "FastAPI", "Spring Boot", "PostgreSQL", "MongoDB"],
-  AI_ML: ["PyTorch", "TensorFlow", "Scikit-learn", "NLTK", "OpenAI API"],
-  Tools: ["Git", "Docker", "AWS", "Vercel", "Linux", "Kubernetes"]
+  Languages: ["C", "Python", "Java", "Javascript"],
+  Industry: ["Data Structures and Algorithms (DSA)", "SQL", "GitHub", "Postman", "API's"],
+  WebDev: ["React.js", "Next.js", "Node.js", "MUI", "AWS", "MongoDB", "Express", "Tailwind CSS", "HTML", "CSS", "Figma"],
+  SoftSkills: ["Problem-solving", "Management", "Leadership", "Teamwork", "Communication"]
 };
 
 export interface Experience {
@@ -54,21 +54,46 @@ export interface Experience {
 
 export const experiences: Experience[] = [
   {
-    id: "fintech_labs",
-    company: "FinTech Innovations Lab",
-    role: "Senior Frontend Engineer",
-    duration: "2023 - Present",
-    location: "Bangalore, IN",
-    details: "Leading the development of a high-frequency trading dashboard. Optimized React re-renders by 40% and implemented real-time WebSocket data visualization.",
-    tech: ["React", "TypeScript", "D3.js", "WebSockets", "Node.js"]
+    id: "quickyearning",
+    company: "Quickyearning Pvt Ltd",
+    role: "Technical Team Lead",
+    duration: "November 2024 - February 2025",
+    location: "Marol, Mumbai",
+    details: "Architected and delivered 2 production-grade web applications. Led a cross-functional team of 17 developers. Collaborated with directors to align business risks with technology solutions.",
+    tech: ["React.js", "Node.js", "REST APIs", "Agile"]
   },
   {
-    id: "ml_research_center",
-    company: "Global ML Research Center",
-    role: "ML Research Intern",
-    duration: "2022 - 2023",
-    location: "Remote",
-    details: "Collaborated on transformer-based models for financial sentiment analysis. Improved model accuracy by 15% through custom loss function implementation.",
-    tech: ["Python", "PyTorch", "HuggingFace", "Pandas", "AWS"]
+    id: "phillip_capital",
+    company: "Phillip Capital Pvt Ltd",
+    role: "UI/UX Developer",
+    duration: "June - August 2024",
+    location: "Lower Parel, Mumbai",
+    details: "Enhanced Phillip9 digital trading platform. Created wireframes, information architectures, and optimized user flows. Gained exposure to financial architecture and workflows.",
+    tech: ["Figma", "Strategy", "UI/UX", "Financial Tech"]
+  }
+];
+
+export const achievements = [
+  "Winner in HackNiche 3.0 Hackathon among 40+ teams",
+  "Authored research paper: Predicting Foreign Direct Investment (FDI) Using Economic Indicators",
+  "Completed Technology Job Simulation certification by Deloitte",
+  "Oracle Cloud Infrastructure 2025 Certified AI Foundations Associate"
+];
+
+export const positions = [
+  {
+    org: "DJ Unicode",
+    role: "Front-end and Design Mentor",
+    details: "Guided learners, planned sessions, and ensured structured learning workflows."
+  },
+  {
+    org: "DJSCE ACM",
+    role: "Vice Chairperson Operations",
+    details: "Managed operations strategy, event execution, and cross-team coordination."
+  },
+  {
+    org: "DJ MUNSOC",
+    role: "Vice Chairperson Events and Tech",
+    details: "Organized large scale events, ensuring stakeholder communication and execution control."
   }
 ];

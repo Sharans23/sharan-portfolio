@@ -39,42 +39,12 @@ export default function ResumeViewer({ onClose }: ResumeViewerProps) {
           </div>
         </div>
         
-        <div className="flex-1 bg-zinc-900 p-8 flex flex-col items-center justify-center text-center space-y-6">
-          <div className="w-24 h-24 rounded-full border-2 border-primary/50 flex items-center justify-center p-4">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
-            >
-               <FileText className="w-12 h-12 text-primary" />
-            </motion.div>
-          </div>
-          
-          <div className="space-y-2">
-            <h3 className="text-xl font-mono text-primary">SHARAN SHETTY</h3>
-            <p className="text-sm text-muted-foreground font-mono max-w-md">
-              Software Engineer | ML Researcher | Distributed Systems Enthusiast
-            </p>
-          </div>
-
-          <div className="w-full max-w-md bg-black/50 p-6 border border-primary/10 rounded-md font-mono text-xs text-left leading-relaxed">
-            <pre className="text-primary/70">
-{`   _____ _    _          _____          _   _ 
-  / ____| |  | |   /\\   |  __ \\   /\\   | \\ | |
- | (___ | |__| |  /  \\  | |__) | /  \\  |  \\| |
-  \\___ \\|  __  | / /\\ \\ |  _  / / /\\ \\ | . \` |
-  ____) | |  | |/ ____ \\| | \\ \\/ ____ \\| |\\  |
- |_____/|_|  |_/_/    \\_\\_|  \\_/_/    \\_\\_| \\_|`}
-            </pre>
-            <div className="mt-4 space-y-2">
-              <p>{">"} Location: Bangalore, IN</p>
-              <p>{">"} Contact: sharan.shetty@example.com</p>
-              <p>{">"} Experience: 3+ Years in Dev/ML</p>
-            </div>
-          </div>
-
-          <p className="text-xs text-muted-foreground animate-pulse">
-            [ PDF VIEWING SERVICE MOUNTED SUCCESSFULLY ]
-          </p>
+        <div className="flex-1 bg-white overflow-auto relative">
+          <iframe
+            src="/resume.pdf"
+            className="w-full h-full border-none"
+            title="Resume Viewer"
+          />
         </div>
       </div>
     </motion.div>

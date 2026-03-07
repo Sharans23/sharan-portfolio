@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Terminal as XTerm } from "xterm";
 import { FitAddon } from "xterm-addon-fit";
+import { WebLinksAddon } from "xterm-addon-web-links";
 import "xterm/css/xterm.css";
 import { handleCommand } from "@/lib/commandHandler";
 import confetti from "canvas-confetti";
@@ -35,6 +36,9 @@ export default function Terminal() {
     startTime: 0,
     currentInput: ""
   });
+
+  const [isAdminAuth, setIsAdminAuth] = useState(false);
+  const adminRef = useRef<{ active: boolean; password: string }>({ active: false, password: "" });
   
   const history = useRef<string[]>([]);
   const historyIndex = useRef(-1);
@@ -45,6 +49,131 @@ export default function Terminal() {
   };
 
   const getPrompt = (path: string) => `\x1b[32msharan@portfolio\x1b[0m:\x1b[34m${path}\x1b[0m$ `;
+
+  const [aiHistory, setAiHistory] = useState<{ role: "user" | "model"; parts: { text: string }[] }[]>([]);
+  const aiHistoryRef = useRef<{ role: "user" | "model"; parts: { text: string }[] }[]>([]);
+
+  const fetchVisitors = async (term: XTerm, password: string) => {
+    term.writeln("\n\x1b[34m[ FETCHING VISITOR LOGS... ]\x1b[0m");
+    try {
+      const res = await fetch("/api/admin/visitors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+
+      const data = await res.json();
+      if (data.error) {
+        term.writeln(`\x1b[31m[ ERROR ] ${data.error}\x1b[0m`);
+      } else if (data.visitors) {
+        term.writeln("\x1b[32m[ SUCCESS ] LOGS RETRIEVED.\x1b[0m\n");
+        term.writeln("DATE       | TIME     | LOCATION           | BROWSER      | OS");
+        term.writeln("-".repeat(70));
+        data.visitors.slice(0, 10).forEach((v: any) => {
+          const createdAt = new Date(v.created_at);
+          const date = createdAt.toLocaleDateString();
+          const time = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const loc = (v.location || "Unknown").padEnd(18).slice(0, 18);
+          const browser = (v.browser || "Unknown").padEnd(12).slice(0, 12);
+          const os = (v.os || "Unknown").padEnd(10).slice(0, 10);
+          term.writeln(`${date} | ${time.padEnd(8)} | ${loc} | ${browser} | ${os}`);
+        });
+        if (data.visitors.length > 10) {
+          term.writeln(`\n\x1b[33m+ ${data.visitors.length - 10} more entries...\x1b[0m`);
+        }
+      }
+    } catch (e) {
+      term.writeln("\x1b[31m[ ERROR ] Failed to connect to secure server.\x1b[0m");
+    }
+    term.write("\n" + getPrompt(pathRef.current));
+  };
+
+  const handleAiQuery = async (term: XTerm, query: string) => {
+    if (!query) {
+      term.writeln("\x1b[31m[ ERROR ] Please provide a query for the AI.\x1b[0m Usage: ai <your question>");
+      term.write(getPrompt(pathRef.current));
+      return;
+    }
+
+    term.writeln("\x1b[34m[ AI ] Analyzing request...\x1b[0m");
+    
+    try {
+      const response = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: query, history: aiHistoryRef.current }),
+      });
+
+      const data = await response.json();
+
+      if (data.error) {
+        term.writeln(`\x1b[31m[ ERROR ] ${data.error}\x1b[0m`);
+      } else if (data.text) {
+        term.writeln(`\r\n\x1b[32m[ AI ]\x1b[0m ${data.text}\n`);
+        
+        const newHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [
+          ...aiHistoryRef.current,
+          { role: "user" as const, parts: [{ text: query }] },
+          { role: "model" as const, parts: [{ text: data.text }] }
+        ];
+        
+        aiHistoryRef.current = newHistory;
+        setAiHistory(newHistory);
+      }
+    } catch (error) {
+      term.writeln("\x1b[31m[ ERROR ] Connection to neural link lost.\x1b[0m");
+    }
+
+    term.write(getPrompt(pathRef.current));
+  };
+
+  // Visitor Tracking
+  useEffect(() => {
+    const trackVisitor = async () => {
+      try {
+        // Capture browser/device info
+        const ua = navigator.userAgent;
+        const browser = ua.match(/(firefox|msie|trident|chrome|safari|edg|opr)/i)?.[0] || "Unknown";
+        const os = ua.match(/(windows|macintosh|linux|android|ios|iphone|ipad)/i)?.[0] || "Unknown";
+        const screen = `${window.screen.width}x${window.screen.height}`;
+
+        // Fetch location (approximate)
+        let location = "Unknown";
+        try {
+          const locRes = await fetch("https://ipapi.co/json/");
+          const locData = await locRes.json();
+          location = `${locData.city}, ${locData.country_name}`;
+        } catch (e) {
+          console.error("Location fetch failed");
+        }
+
+        // Send to analytics API
+        const response = await fetch("/api/analytics", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "Guest",
+            location,
+            device: ua,
+            browser,
+            os,
+            screen,
+            path: window.location.pathname,
+            query: Object.fromEntries(new URLSearchParams(window.location.search))
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error("Analytics API failed:", errorData.error);
+        }
+      } catch (error) {
+        console.error("Analytics capture failed", error);
+      }
+    };
+
+    trackVisitor();
+  }, []);
 
   useEffect(() => {
     if (!terminalRef.current) return;
@@ -64,8 +193,10 @@ export default function Terminal() {
     });
 
     const fitAddon = new FitAddon();
-    term.loadAddon(fitAddon);
+    const webLinksAddon = new WebLinksAddon();
     term.open(terminalRef.current);
+    term.loadAddon(fitAddon);
+    term.loadAddon(webLinksAddon);
     fitAddon.fit();
 
     term.writeln("\x1b[32mWelcome to Sharan's Kernel Shell v2.2\x1b[0m");
@@ -76,6 +207,26 @@ export default function Terminal() {
 
     term.onData((data) => {
       const code = data.charCodeAt(0);
+
+      // Admin Auth Logic
+      if (adminRef.current.active) {
+        if (code === 13) { // Enter
+          term.write("\r\n");
+          const pwd = adminRef.current.password;
+          adminRef.current = { active: false, password: "" };
+          setIsAdminAuth(false);
+          fetchVisitors(term, pwd);
+        } else if (code === 127) { // Backspace
+          if (adminRef.current.password.length > 0) {
+            adminRef.current.password = adminRef.current.password.slice(0, -1);
+            term.write("\b \b");
+          }
+        } else if (code >= 32) {
+          adminRef.current.password += data;
+          term.write("*");
+        }
+        return;
+      }
 
       // Typing Game Logic
       if (gameRef.current.active) {
@@ -146,6 +297,18 @@ export default function Terminal() {
             }
           } else if (response.type === "info") {
             term.writeln(`\x1b[33m${response.output}\x1b[0m`);
+            if (response.data?.ai) {
+              handleAiQuery(term, response.data.query);
+              currentInput = "";
+              return;
+            }
+            if (response.data === "admin_auth") {
+              term.write("\x1b[33mENTER ADMIN PASSWORD: \x1b[0m");
+              adminRef.current = { active: true, password: "" };
+              setIsAdminAuth(true);
+              currentInput = "";
+              return;
+            }
           } else {
             term.writeln(response.output);
           }
@@ -232,26 +395,7 @@ export default function Terminal() {
         </div>
 
         {/* Workstation Sidebar (Desktop Only) */}
-        {!isGameActive && (
-          <div className="hidden lg:flex w-72 flex-col gap-4">
-            <div className="flex-1 bg-secondary/20 border border-border/30 rounded-lg p-4 font-mono text-[10px] space-y-4">
-              <div className="text-primary/70 uppercase tracking-widest border-b border-primary/20 pb-2">System Log</div>
-              <div className="space-y-1">
-                <p className="text-green-500/50">[OK] Kernel initialized</p>
-                <p className="text-green-500/50">[OK] File system mounted</p>
-                <p className="text-primary/40 [animation-delay:2s] animate-pulse">Waiting for user input...</p>
-              </div>
-              
-              <div className="mt-8 text-primary/70 uppercase tracking-widest border-b border-primary/20 pb-2">Environment</div>
-              <div className="grid grid-cols-2 gap-2 text-[8px] text-muted-foreground">
-                <span>USER</span><span>sharan</span>
-                <span>SHELL</span><span>zsh</span>
-                <span>TERM</span><span>xterm-256color</span>
-                <span>UPTIME</span><span>1h 24m</span>
-              </div>
-            </div>
-          </div>
-        )}
+       
       </div>
 
       <AnimatePresence>
