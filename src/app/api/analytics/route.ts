@@ -28,7 +28,8 @@ export async function POST(req: Request) {
 
     console.log("Analytics stored successfully");
     return new Response(JSON.stringify({ success: true }));
-  } catch (error: any) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "An unknown error occurred";
+    return new Response(JSON.stringify({ error: message }), { status: 500 });
   }
 }

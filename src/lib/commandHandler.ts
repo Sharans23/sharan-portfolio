@@ -3,7 +3,7 @@ import { projects, skills, experiences, achievements, positions } from "@/data/p
 export type CommandResponse = {
   output: string;
   type: "text" | "error" | "success" | "list" | "info";
-  data?: any;
+  data?: string | { ai: boolean; query: string } | null;
   newPath?: string;
 };
 

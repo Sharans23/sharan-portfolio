@@ -48,14 +48,8 @@ export async function POST(req: Request) {
     const text = response.text();
 
     return new Response(JSON.stringify({ text }));
-  } catch (error: any) {
-    console.error("AI Route Detail Error:", {
-      message: error.message,
-      status: error.status,
-      stack: error.stack
-    });
-    return new Response(JSON.stringify({ 
-      error: "Failed to process AI request. " + error.message
-    }), { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "An unknown error occurred";
+    return new Response(JSON.stringify({ error: message }), { status: 500 });
   }
 }

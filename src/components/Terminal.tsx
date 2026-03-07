@@ -11,6 +11,19 @@ import StatusBar from "./StatusBar";
 import ResumeViewer from "./ResumeViewer";
 import { AnimatePresence } from "framer-motion";
 
+interface Visitor {
+  id: string;
+  created_at: string;
+  name: string;
+  location: string;
+  device: string;
+  browser: string;
+  os: string;
+  screen_resolution: string;
+  path: string;
+  query_params: Record<string, unknown>;
+}
+
 const TYPING_SENTENCES = [
   "The quick brown fox jumps over the lazy dog.",
   "System-level engineering requires deep understanding of kernels.",
@@ -29,7 +42,6 @@ export default function Terminal() {
   
   const [showResume, setShowResume] = useState(false);
   
-  const [isGameActive, setIsGameActive] = useState(false);
   const gameRef = useRef<{ active: boolean; sentence: string; startTime: number; currentInput: string }>({
     active: false,
     sentence: "",
@@ -37,7 +49,6 @@ export default function Terminal() {
     currentInput: ""
   });
 
-  const [isAdminAuth, setIsAdminAuth] = useState(false);
   const adminRef = useRef<{ active: boolean; password: string }>({ active: false, password: "" });
   
   const history = useRef<string[]>([]);
@@ -50,82 +61,8 @@ export default function Terminal() {
 
   const getPrompt = (path: string) => `\x1b[32msharan@portfolio\x1b[0m:\x1b[34m${path}\x1b[0m$ `;
 
-  const [aiHistory, setAiHistory] = useState<{ role: "user" | "model"; parts: { text: string }[] }[]>([]);
   const aiHistoryRef = useRef<{ role: "user" | "model"; parts: { text: string }[] }[]>([]);
 
-  const fetchVisitors = async (term: XTerm, password: string) => {
-    term.writeln("\n\x1b[34m[ FETCHING VISITOR LOGS... ]\x1b[0m");
-    try {
-      const res = await fetch("/api/admin/visitors", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password })
-      });
-
-      const data = await res.json();
-      if (data.error) {
-        term.writeln(`\x1b[31m[ ERROR ] ${data.error}\x1b[0m`);
-      } else if (data.visitors) {
-        term.writeln("\x1b[32m[ SUCCESS ] LOGS RETRIEVED.\x1b[0m\n");
-        term.writeln("DATE       | TIME     | LOCATION           | BROWSER      | OS");
-        term.writeln("-".repeat(70));
-        data.visitors.slice(0, 10).forEach((v: any) => {
-          const createdAt = new Date(v.created_at);
-          const date = createdAt.toLocaleDateString();
-          const time = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          const loc = (v.location || "Unknown").padEnd(18).slice(0, 18);
-          const browser = (v.browser || "Unknown").padEnd(12).slice(0, 12);
-          const os = (v.os || "Unknown").padEnd(10).slice(0, 10);
-          term.writeln(`${date} | ${time.padEnd(8)} | ${loc} | ${browser} | ${os}`);
-        });
-        if (data.visitors.length > 10) {
-          term.writeln(`\n\x1b[33m+ ${data.visitors.length - 10} more entries...\x1b[0m`);
-        }
-      }
-    } catch (e) {
-      term.writeln("\x1b[31m[ ERROR ] Failed to connect to secure server.\x1b[0m");
-    }
-    term.write("\n" + getPrompt(pathRef.current));
-  };
-
-  const handleAiQuery = async (term: XTerm, query: string) => {
-    if (!query) {
-      term.writeln("\x1b[31m[ ERROR ] Please provide a query for the AI.\x1b[0m Usage: ai <your question>");
-      term.write(getPrompt(pathRef.current));
-      return;
-    }
-
-    term.writeln("\x1b[34m[ AI ] Analyzing request...\x1b[0m");
-    
-    try {
-      const response = await fetch("/api/ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: query, history: aiHistoryRef.current }),
-      });
-
-      const data = await response.json();
-
-      if (data.error) {
-        term.writeln(`\x1b[31m[ ERROR ] ${data.error}\x1b[0m`);
-      } else if (data.text) {
-        term.writeln(`\r\n\x1b[32m[ AI ]\x1b[0m ${data.text}\n`);
-        
-        const newHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [
-          ...aiHistoryRef.current,
-          { role: "user" as const, parts: [{ text: query }] },
-          { role: "model" as const, parts: [{ text: data.text }] }
-        ];
-        
-        aiHistoryRef.current = newHistory;
-        setAiHistory(newHistory);
-      }
-    } catch (error) {
-      term.writeln("\x1b[31m[ ERROR ] Connection to neural link lost.\x1b[0m");
-    }
-
-    term.write(getPrompt(pathRef.current));
-  };
 
   // Visitor Tracking
   useEffect(() => {
@@ -143,7 +80,7 @@ export default function Terminal() {
           const locRes = await fetch("https://ipapi.co/json/");
           const locData = await locRes.json();
           location = `${locData.city}, ${locData.country_name}`;
-        } catch (e) {
+        } catch {
           console.error("Location fetch failed");
         }
 
@@ -177,6 +114,79 @@ export default function Terminal() {
 
   useEffect(() => {
     if (!terminalRef.current) return;
+
+    const fetchVisitors = async (term: XTerm, password: string) => {
+      term.writeln("\n\x1b[34m[ FETCHING VISITOR LOGS... ]\x1b[0m");
+      try {
+        const res = await fetch("/api/admin/visitors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+
+        const data = await res.json();
+        if (data.error) {
+          term.writeln(`\x1b[31m[ ERROR ] ${data.error}\x1b[0m`);
+        } else if (data.visitors) {
+          term.writeln("\x1b[32m[ SUCCESS ] LOGS RETRIEVED.\x1b[0m\n");
+          term.writeln("DATE       | TIME     | LOCATION           | BROWSER      | OS");
+          term.writeln("-".repeat(70));
+          data.visitors.slice(0, 10).forEach((v: Visitor) => {
+            const createdAt = new Date(v.created_at);
+            const date = createdAt.toLocaleDateString();
+            const time = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const loc = (v.location || "Unknown").padEnd(18).slice(0, 18);
+            const browser = (v.browser || "Unknown").padEnd(12).slice(0, 12);
+            const os = (v.os || "Unknown").padEnd(10).slice(0, 10);
+            term.writeln(`${date} | ${time.padEnd(8)} | ${loc} | ${browser} | ${os}`);
+          });
+          if (data.visitors.length > 10) {
+            term.writeln(`\n\x1b[33m+ ${data.visitors.length - 10} more entries...\x1b[0m`);
+          }
+        }
+      } catch {
+        term.writeln("\x1b[31m[ ERROR ] Failed to connect to secure server.\x1b[0m");
+      }
+      term.write("\n" + getPrompt(pathRef.current));
+    };
+
+    const handleAiQuery = async (term: XTerm, query: string) => {
+      if (!query) {
+        term.writeln("\x1b[31m[ ERROR ] Please provide a query for the AI.\x1b[0m Usage: ai <your question>");
+        term.write(getPrompt(pathRef.current));
+        return;
+      }
+
+      term.writeln("\x1b[34m[ AI ] Analyzing request...\x1b[0m");
+      
+      try {
+        const response = await fetch("/api/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: query, history: aiHistoryRef.current }),
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+          term.writeln(`\x1b[31m[ ERROR ] ${data.error}\x1b[0m`);
+        } else if (data.text) {
+          term.writeln(`\r\n\x1b[32m[ AI ]\x1b[0m ${data.text}\n`);
+          
+          const newHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [
+            ...aiHistoryRef.current,
+            { role: "user" as const, parts: [{ text: query }] },
+            { role: "model" as const, parts: [{ text: data.text }] }
+          ];
+          
+          aiHistoryRef.current = newHistory;
+        }
+      } catch {
+        term.writeln("\x1b[31m[ ERROR ] Connection to neural link lost.\x1b[0m");
+      }
+
+      term.write(getPrompt(pathRef.current));
+    };
 
     const term = new XTerm({
       cursorBlink: true,
@@ -214,7 +224,6 @@ export default function Terminal() {
           term.write("\r\n");
           const pwd = adminRef.current.password;
           adminRef.current = { active: false, password: "" };
-          setIsAdminAuth(false);
           fetchVisitors(term, pwd);
         } else if (code === 127) { // Backspace
           if (adminRef.current.password.length > 0) {
@@ -245,7 +254,6 @@ export default function Terminal() {
           }
           
           gameRef.current = { active: false, sentence: "", startTime: 0, currentInput: "" };
-          setIsGameActive(false);
           currentInput = "";
           term.write("\n" + getPrompt(pathRef.current));
         } else if (code === 127) { // Backspace
@@ -291,13 +299,12 @@ export default function Terminal() {
               term.writeln("\n\x1b[33m[ SYSTEM CHALLENGE ] TYPE THE FOLLOWING BUFFER:\x1b[0m");
               term.writeln(`\x1b[34m"${sentence}"\x1b[0m\n`);
               gameRef.current = { active: true, sentence, startTime: Date.now(), currentInput: "" };
-              setIsGameActive(true);
               currentInput = "";
               return;
             }
           } else if (response.type === "info") {
             term.writeln(`\x1b[33m${response.output}\x1b[0m`);
-            if (response.data?.ai) {
+            if (response.data && typeof response.data === "object" && "ai" in response.data) {
               handleAiQuery(term, response.data.query);
               currentInput = "";
               return;
@@ -305,7 +312,6 @@ export default function Terminal() {
             if (response.data === "admin_auth") {
               term.write("\x1b[33mENTER ADMIN PASSWORD: \x1b[0m");
               adminRef.current = { active: true, password: "" };
-              setIsAdminAuth(true);
               currentInput = "";
               return;
             }
